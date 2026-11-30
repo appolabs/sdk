@@ -1,11 +1,16 @@
 # @appolabs/sdk
 
-JavaScript bridge SDK for accessing native device features from web apps running inside React Native WebViews. Supports push notifications, biometrics, camera, location, haptics, storage, share, network, device info, and NFC.
+Your website runs inside the Appo app on iPhone and Android. This package lets
+its JavaScript use the phone: push notifications, Face ID and fingerprint,
+camera, location, haptics, storage, the share sheet, network status, device
+information and NFC. No Swift or Kotlin.
 
-> Looking for the terminal or agent tooling? The app lifecycle lives in
-> [`@appolabs/appo`](https://www.npmjs.com/package/@appolabs/appo) (CLI) and
-> in the remote MCP connector, `https://apps.goappo.io/mcp`, which
-> `npx @appolabs/appo mcp` registers. Docs: <https://goappo.io/docs>.
+Outside the app, in a normal browser, every call falls back to browser
+behaviour or a safe default, so the same code serves both.
+
+> To create the app and publish it, use the CLI,
+> [`@appolabs/appo`](https://www.npmjs.com/package/@appolabs/appo), or connect
+> your AI agent with `npx @appolabs/appo mcp`. Docs: <https://goappo.io/docs>.
 
 ## Installation
 
@@ -21,13 +26,14 @@ pnpm add @appolabs/sdk
 yarn add @appolabs/sdk
 ```
 
-Or include via script tag (auto-initializes `window.appo`):
+Or load the browser build with a script tag. It sets `window.appo` on load and
+exposes the module exports as `window.Appo`:
 
 ```html
-<script src="https://unpkg.com/@appolabs/sdk"></script>
+<script src="https://unpkg.com/@appolabs/sdk/dist/index.global.js"></script>
 ```
 
-## Quick Start
+## Quick start
 
 ```typescript
 import { getAppo } from '@appolabs/sdk';
@@ -44,31 +50,44 @@ if (appo.isNative) {
 
 ## Initialization
 
-The SDK provides two initialization functions and a singleton pattern:
+Importing the package in a browser creates one instance and attaches it to
+`window.appo`. `getAppo()` and `initAppo()` both return that instance and
+create it if it is missing.
 
 ```typescript
 import { getAppo, initAppo } from '@appolabs/sdk';
 
-// Option 1: getAppo() - initializes on first call, returns existing instance after
-const appo = getAppo();
-
-// Option 2: initAppo() - explicit initialization, attaches to window.appo
-const appo = initAppo();
+const appo = getAppo();   // the instance, created on first use
+const same = initAppo();  // same instance; also attaches it to window.appo
 ```
 
-When loaded via `<script>` tag, the SDK auto-initializes and attaches to `window.appo`. Subsequent calls to `getAppo()` or `initAppo()` return the same singleton instance.
+Both throw when there is no `window`, as during server-side rendering. Call them
+in code that runs in the browser.
 
-The `isNative` property indicates whether the SDK is running inside a native Appo container (`true`) or a regular browser (`false`).
+`isNative` is `true` inside the Appo app and `false` in a browser:
 
 ```typescript
 const appo = getAppo();
-console.log(appo.isNative);  // true inside Appo app, false in browser
+console.log(appo.isNative);  // true inside the Appo app, false in a browser
 console.log(appo.version);   // SDK version string
 ```
 
-## API Reference
+## Native permissions
 
-### Push Notifications
+A new Appo app requests no optional native permissions, so it never ships a
+capability it does not use. Turn on the ones your code needs, for example with
+the CLI:
+
+```bash
+npx @appolabs/appo apps update <id> --permission camera=on --permission nfc=on
+```
+
+The permissions you can turn on are `camera`, `microphone`, `nfc` and
+`tracking`.
+
+## API reference
+
+### Push notifications
 
 ```typescript
 interface PushApi {
@@ -79,7 +98,7 @@ interface PushApi {
 }
 ```
 
-Request permission and retrieve the push token:
+Request permission and read the push token:
 
 ```typescript
 const status = await appo.push.requestPermission();
@@ -91,7 +110,7 @@ if (status === 'granted') {
 }
 ```
 
-Subscribe to incoming push notifications:
+Listen for notifications that arrive while the app is open:
 
 ```typescript
 const unsubscribe = appo.push.onMessage((message) => {
@@ -102,7 +121,7 @@ const unsubscribe = appo.push.onMessage((message) => {
 unsubscribe();
 ```
 
-Subscribe to notification tap events (when user taps a notification):
+Listen for taps on a notification:
 
 ```typescript
 const unsubscribe = appo.push.onResponse((response) => {
@@ -143,6 +162,8 @@ if (status === 'granted') {
 }
 ```
 
+Needs the `camera` permission turned on for the app.
+
 ### Location
 
 ```typescript
@@ -170,9 +191,11 @@ interface HapticsApi {
 ```
 
 ```typescript
-appo.haptics.impact('light');        // 'light' | 'medium' | 'heavy'
+appo.haptics.impact('light');         // 'light' | 'medium' | 'heavy'
 appo.haptics.notification('success'); // 'success' | 'warning' | 'error'
 ```
+
+Haptics calls return immediately and expect no answer from the app.
 
 ### Storage
 
@@ -249,6 +272,8 @@ interface NfcApi {
 }
 ```
 
+NFC needs a phone with NFC and the `nfc` permission turned on for the app.
+
 Check support and read a tag:
 
 ```typescript
@@ -263,16 +288,21 @@ if (available) {
 }
 ```
 
+`NfcReadOptions` takes `alertMessage` and `invalidateAfterFirstRead`;
+`NfcWriteOptions` takes `alertMessage`.
+
 Write NDEF records to a tag:
 
 ```typescript
 await appo.nfc.writeTag([
   { kind: 'text', text: 'Hello NFC', languageCode: 'en' },
   { kind: 'uri', uri: 'https://example.com' },
+  { kind: 'mime', mimeType: 'application/json', data: 'eyJvayI6dHJ1ZX0=' }, // data is base64
 ]);
 ```
 
-Subscribe to passive tag-discovery events (Android only — iOS has no background NFC):
+Listen for tags the phone discovers on its own (Android only; iOS has no
+background NFC):
 
 ```typescript
 const unsubscribe = appo.nfc.onTag((tag) => {
@@ -283,11 +313,10 @@ const unsubscribe = appo.nfc.onTag((tag) => {
 unsubscribe();
 ```
 
-> **Note:** NFC requires a real device build. It does not work in Expo Go or simulators.
+## Error handling
 
-## Error Handling
-
-All bridge operations that require a native environment throw `AppoError` with categorized error codes:
+Inside the app, a call that reaches the native layer and fails rejects with an
+`AppoError`:
 
 ```typescript
 import { AppoError, AppoErrorCode } from '@appolabs/sdk';
@@ -296,26 +325,18 @@ try {
   const token = await appo.push.getToken();
 } catch (error) {
   if (error instanceof AppoError) {
-    switch (error.code) {
-      case AppoErrorCode.NOT_NATIVE:
-        // Not running inside a native Appo app
-        break;
-      case AppoErrorCode.TIMEOUT:
-        // Native layer did not respond within 30s
-        break;
-      case AppoErrorCode.NATIVE_ERROR:
-        // Native handler returned an error
-        break;
-      case AppoErrorCode.BRIDGE_UNAVAILABLE:
-        // Bridge communication channel unavailable
-        break;
+    if (error.code === AppoErrorCode.TIMEOUT) {
+      // The app did not answer within 30 seconds
     }
-    console.log(error.message, error.detail);
+    if (error.code === AppoErrorCode.NATIVE_ERROR) {
+      // The app answered with an error
+    }
+    console.log(error.message, error.detail); // detail: the message type, e.g. 'push.getToken'
   }
 }
 ```
 
-`AppoError` extends `Error`, so existing `catch` blocks continue to work without modification.
+`AppoError` extends `Error`, so existing `catch` blocks keep working.
 
 ```typescript
 class AppoError extends Error {
@@ -331,9 +352,16 @@ enum AppoErrorCode {
 }
 ```
 
+In a browser, the feature APIs do not reach the bridge: they return the
+fallbacks below, and four methods throw a plain `Error` instead
+(`camera.takePicture`, `location.getCurrentPosition`, `nfc.readTag`,
+`nfc.writeTag`). `NOT_NATIVE` and `BRIDGE_UNAVAILABLE` are defined in the enum,
+but the feature APIs do not throw them.
+
 ## Logging
 
-The SDK produces no console output by default. Use `setLogger` to observe bridge activity:
+The SDK writes nothing to the console by default. Use `setLogger` to observe
+bridge activity:
 
 ```typescript
 import { setLogger } from '@appolabs/sdk';
@@ -343,43 +371,42 @@ setLogger((level, message, data) => {
   console.log(`[appo:${level}]`, message, data);
 });
 
-// Disable logging
+// Turn logging off
 setLogger(null);
 ```
 
-Log events include message sends, responses received, timeouts, and parse failures. Payloads are excluded from log data to prevent leaking sensitive information.
+The logger receives sent messages, responses, timeouts and parse failures. Log
+data carries message types and ids, never payloads, so nothing sensitive leaks
+into it.
 
-## Browser Fallbacks
+## Browser fallbacks
 
-All APIs provide fallback behavior when running outside a native Appo container:
+Outside the Appo app:
 
 | Feature | Method | Fallback |
 |---------|--------|----------|
 | Push | `requestPermission()` | Returns `'denied'` |
 | Push | `getToken()` | Returns `null` |
-| Push | `onMessage()` | Returns no-op unsubscribe |
-| Push | `onResponse()` | Returns no-op unsubscribe |
+| Push | `onMessage()` / `onResponse()` | Registers the listener; it never fires |
 | Biometrics | `isAvailable()` | Returns `false` |
 | Biometrics | `authenticate()` | Returns `false` |
 | Camera | `requestPermission()` | Returns `'denied'` |
-| Camera | `takePicture()` | Throws `Error` |
+| Camera | `takePicture()` | Throws `Error('Camera not available outside native environment')` |
 | Location | `requestPermission()` | Returns `'denied'` |
-| Location | `getCurrentPosition()` | Throws `Error` |
-| Haptics | `impact()` | No-op |
-| Haptics | `notification()` | No-op |
+| Location | `getCurrentPosition()` | Throws `Error('Location not available outside native environment')` |
+| Haptics | `impact()` / `notification()` | Does nothing |
 | Storage | `get()` / `set()` / `delete()` | Uses `localStorage` |
-| Share | `open()` | Uses `navigator.share` if available, otherwise `{ success: false }` |
+| Share | `open()` | Uses `navigator.share` when available (`{ success: true }`, or `{ success: false }` if cancelled); otherwise `{ success: false }` |
 | Network | `getStatus()` | Returns `{ isConnected: navigator.onLine, type: 'unknown' }` |
-| Network | `onChange()` | Listens to browser `online`/`offline` events |
-| Device | `getInfo()` | Returns user agent-based info with `osVersion: 'web'` |
+| Network | `onChange()` | Follows the browser `online` / `offline` events (`type: 'none'` when offline) |
+| Device | `getInfo()` | Built from the user agent: `platform` is `'ios'` on iPhone, iPad and iPod and `'android'` otherwise, `osVersion: 'web'`, `deviceId: 'web-browser'` |
 | NFC | `isAvailable()` | Returns `false` |
-| NFC | `readTag()` | Throws `Error('NFC not available outside native environment')` |
-| NFC | `writeTag()` | Throws `Error('NFC not available outside native environment')` |
-| NFC | `onTag()` | No-op subscription (never fires) |
+| NFC | `readTag()` / `writeTag()` | Throws `Error('NFC not available outside native environment')` |
+| NFC | `onTag()` | Registers the listener; it never fires |
 
 ## TypeScript
 
-All types are exported for use in consuming applications:
+All types are exported:
 
 ```typescript
 import type {
@@ -431,7 +458,7 @@ import type {
   NfcReadOptions,
   NfcWriteOptions,
 
-  // Bridge internals
+  // Bridge
   BridgeResponse,
   BridgeEvent,
 
@@ -453,50 +480,46 @@ import {
 } from '@appolabs/sdk';
 ```
 
-## Architecture
+## Bridge protocol
 
-The SDK communicates with the native React Native layer through `window.ReactNativeWebView.postMessage()`:
+The SDK talks to the app through `window.ReactNativeWebView.postMessage()` and
+listens for answers on the window `message` event. Each request carries an id
+in the form `msg_{timestamp}_{counter}`, and the answer carries the same id.
 
-```
-Web App (SDK)                          React Native App
-─────────────────                      ─────────────────
-sendMessage(type, payload)
-  │
-  ├─ Generate unique ID
-  ├─ Register pending callback
-  ├─ postMessage({ id, type, payload })
-  │                                    onMessage(event)
-  │                                      ├─ Parse message
-  │                                      ├─ Dispatch to handler
-  │                                      └─ Send response ──────┐
-  │                                                              │
-  ◄──────────────────── { id, success, data } ──────────────────┘
-  │
-  ├─ Match response to pending request by ID
-  ├─ Resolve/reject promise
-  └─ Return data to caller
+Request, from the site to the app:
+
+```json
+{ "id": "msg_1234567890_1", "type": "push.requestPermission", "payload": {} }
 ```
 
-Event broadcasts flow from native to web:
+Response, from the app to the site:
 
-```
-React Native App                       Web App (SDK)
-─────────────────                      ─────────────────
-Native event fires
-  │
-  ├─ broadcastEvent({ event, data })
-  │                                    handleNativeMessage()
-  │                                      ├─ Detect event (no id field)
-  │                                      └─ Notify registered listeners
-  │
-  └─ Example events:
-     'push.message'    → push.onMessage() callbacks
-     'push.response'   → push.onResponse() callbacks
-     'network.change'  → network.onChange() callbacks
+```json
+{ "id": "msg_1234567890_1", "success": true, "data": "granted" }
 ```
 
-All `sendMessage` calls have a default 30-second timeout. Message IDs use the format `msg_{timestamp}_{counter}` for correlation.
+Event, from the app to the site, with no id:
+
+```json
+{ "event": "push.message", "data": { "title": "Hello", "body": "World" } }
+```
+
+The events are `push.message` (`push.onMessage`), `push.response`
+(`push.onResponse`), `network.change` (`network.onChange`) and `nfc.tag`
+(`nfc.onTag`). A request without an answer rejects after 30 seconds with
+`TIMEOUT`.
+
+## Development
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+Every push to `master` publishes a new version to npm, with provenance; the
+release workflow bumps the patch version when the current one is already
+tagged. A push that changes only `website/`, the source of the docs at
+<https://goappo.io/docs>, does not publish.
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
