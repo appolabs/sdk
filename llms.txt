@@ -10,7 +10,7 @@ Appo wraps an already-hosted web app in a native iOS/Android React Native WebVie
 
 - **Detect the wrapper:** `getAppo().isNative`, or `typeof window.ReactNativeWebView !== 'undefined'` — never `navigator.standalone` / `display-mode: standalone` (PWA signals, false inside the RN WebView).
 - **CLI** `@appolabs/appo` — create, try and publish apps from a terminal or agent (parity with the dashboard).
-- **MCP connector** `https://apps.goappo.io/mcp` — remote server with OAuth sign-in for AI assistants (`create_app`, `configure_app`, `preview_app`, `publish_app`, …); `npx @appolabs/appo mcp` registers it in Claude Code and Codex. The `@appolabs/appo-mcp` package is retired.
+- **MCP connector** `https://apps.goappo.io/mcp` — remote server with OAuth sign-in for AI assistants (`create_app`, `configure_app`, `start_app`, `publish_app`, …); `npx @appolabs/appo mcp` registers it in Claude Code and Codex. The `@appolabs/appo-mcp` package is retired.
 - **Dashboard:** `https://apps.goappo.io` — the same apps and lifecycle in a web interface.
 - **REST API:** `/api/v1` — OpenAPI at `https://apps.goappo.io/docs/api/v1.json`.
 - **Native shell:** built and published by Appo; nothing is installed in the site.
