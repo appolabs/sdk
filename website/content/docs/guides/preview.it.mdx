@@ -29,13 +29,13 @@ CLI o da un assistente AI la scelta si fa al momento della creazione dell'app.
 
 ## Da un assistente AI o dalla CLI
 
-Chiedi al tuo assistente di provare l'app. L'assistente chiama `preview_app`,
-che restituisce lo stato dell'anteprima (`ready`, `preparing`, `building` o
+Chiedi al tuo assistente di provare l'app. L'assistente chiama `start_app`,
+che restituisce lo stato dell'installazione (`ready`, `preparing`, `building` o
 `failed`) con un messaggio per te. Quando lo stato è `ready`, la risposta
 contiene anche:
 
-- `preview_url`: il link di anteprima, valido su qualsiasi telefono;
-- `preview_qr`: lo stesso link come codice QR disegnato in testo, per gli
+- `install_url`: il link di installazione, valido su qualsiasi telefono;
+- `install_qr`: lo stesso link come codice QR disegnato in testo, per gli
   assistenti che lavorano in un terminale;
 - `how_to_open`: una breve indicazione su come aprire il link.
 

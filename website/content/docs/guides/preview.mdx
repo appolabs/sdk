@@ -29,12 +29,12 @@ the CLI or an AI assistant, you choose when the app is created.
 
 ## From an AI assistant or the CLI
 
-Ask your assistant to let you try the app. It calls `preview_app`, which
-returns the state of the preview (`ready`, `preparing`, `building` or `failed`)
+Ask your assistant to let you try the app. It calls `start_app`, which
+returns the state of the install (`ready`, `preparing`, `building` or `failed`)
 with a message for you. When the state is `ready`, the answer also contains:
 
-- `preview_url`: the preview link, valid on every phone;
-- `preview_qr`: the same link as a QR code drawn in text, for assistants that
+- `install_url`: the install link, valid on every phone;
+- `install_qr`: the same link as a QR code drawn in text, for assistants that
   run in a terminal;
 - `how_to_open`: a short note on how to open the link.
 
