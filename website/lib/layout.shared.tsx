@@ -31,6 +31,11 @@ export function baseOptions(lang: string): BaseLayoutProps {
         url: `/${lang}/getting-started`,
         active: 'nested-url',
       },
+      {
+        text: 'llms.txt',
+        url: 'https://goappo.io/llms.txt',
+        external: true,
+      },
     ],
     i18n: true,
   };
