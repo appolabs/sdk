@@ -87,7 +87,7 @@ The dashboard wizard provides the correct file contents for your app.
 
 The WebView loads your web application and handles the bridge communication. Default settings:
 
-- **User Agent** — Includes `AppoNative` for SDK environment detection
+- **User Agent** — Adds `Appo/<version>` (for example `Appo/11`), so a server can tell app traffic apart; in the page, use `getAppo().isNative`
 - **JavaScript** — Always enabled (required for the bridge)
 - **DOM Storage** — Enabled for localStorage fallback in the SDK storage module
 - **Back/forward navigation gestures** — Enabled by default

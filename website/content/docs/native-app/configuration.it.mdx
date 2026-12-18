@@ -87,7 +87,7 @@ La procedura guidata della dashboard fornisce il contenuto corretto del file per
 
 La WebView carica la tua applicazione web e gestisce la comunicazione bridge. Impostazioni predefinite:
 
-- **User Agent** — Include `AppoNative` per il rilevamento dell'ambiente SDK
+- **User Agent** — Aggiunge `Appo/<versione>` (per esempio `Appo/11`), così anche il server riconosce il traffico dell’app; nella pagina si usa `getAppo().isNative`
 - **JavaScript** — Sempre abilitato (necessario per il bridge)
 - **DOM Storage** — Abilitato per il fallback su localStorage nel modulo storage dell'SDK
 - **Gesti di navigazione avanti/indietro** — Abilitati per impostazione predefinita
